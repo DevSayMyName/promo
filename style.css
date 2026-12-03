@@ -1,0 +1,157 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: system-ui, -apple-system, sans-serif;
+}
+
+body {
+    background-color: #121212;
+    color: #ffffff;
+    padding: 20px;
+}
+
+.container {
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 15px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #333;
+}
+
+.controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.btn {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s;
+}
+
+.btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.primary { background-color: #2563eb; color: white; }
+.success { background-color: #16a34a; color: white; box-shadow: 0 0 15px rgba(22, 163, 74, 0.4); }
+.success:disabled { box-shadow: none; }
+.danger { background-color: #dc2626; color: white; }
+
+.info {
+    background: #1e293b;
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-bottom: 15px;
+    font-size: 14px;
+    color: #e2e8f0;
+    border-left: 4px solid #3b82f6;
+}
+
+.workspace {
+    position: relative;
+    display: none;
+    max-width: 100%;
+    border: 2px solid #334155;
+    background: #000;
+    user-select: none;
+    overflow: hidden;
+}
+
+#videoFuente {
+    display: block;
+    max-width: 100%;
+    max-height: 75vh;
+    pointer-events: none;
+}
+
+.capa-dibujo {
+    position: absolute;
+    inset: 0;
+    cursor: crosshair;
+    z-index: 5;
+}
+
+.guia-flotante {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0, 0, 0, 0.8);
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 8px;
+    border: 1px solid #22c55e;
+    font-size: 15px;
+    pointer-events: none;
+}
+
+#selectorBox {
+    position: absolute;
+    border: 2px solid #22c55e;
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.65);
+    display: none;
+    pointer-events: none;
+}
+
+.canvas-activo {
+    position: fixed;
+    bottom: 2px;
+    right: 2px;
+    width: 2px;
+    height: 2px;
+    opacity: 0.01;
+    pointer-events: none;
+}
+
+/* Estilos para personal.html */
+.receptor-body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background-color: #09090b;
+    overflow: hidden;
+    padding: 0;
+}
+
+.receptor-container {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.badge {
+    position: fixed;
+    top: 15px;
+    right: 15px;
+    background: rgba(24, 24, 27, 0.85);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    color: #a1a1aa;
+    z-index: 10;
+}
+
+#videoRecibido {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}

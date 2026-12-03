@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control de Captura</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Control de Captura</h1>
+            <div class="controls">
+                <button id="btnCapturar" class="btn primary">1. Elegir Pestaña/Pantalla</button>
+                <button id="btnMostrar" class="btn success" disabled>2. Mostrar en personal.html ↗</button>
+                <button id="btnDetener" class="btn danger" disabled>Detener</button>
+            </div>
+        </header>
+
+        <div id="estadoPaso" class="info">
+            Paso 1: Haz clic en <b>"1. Elegir Pestaña/Pantalla"</b> para cargar la vista previa aquí abajo.
+        </div>
+
+        <div class="workspace" id="workspace">
+            <video id="videoFuente" autoplay muted playsinline></video>
+            <!-- Capa interactiva para dibujar el recorte -->
+            <div id="capaDibujo" class="capa-dibujo">
+                <div id="guiaTexto" class="guia-flotante">🖱️ Haz clic y arrastra aquí para seleccionar el área a mostrar</div>
+                <div id="selectorBox"></div>
+            </div>
+        </div>
+
+        <canvas id="canvasRecorte" class="canvas-activo"></canvas>
+    </div>
+
+    <script src="emisor.js"></script>
+</body>
+</html>
