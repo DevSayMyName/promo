@@ -1,6 +1,9 @@
 const btnCapturar = document.getElementById('btnCapturar');
 const btnMostrar = document.getElementById('btnMostrar');
 const btnDetener = document.getElementById('btnDetener');
+const btnCopiar = document.getElementById('btnCopiar');
+const panelCompartir = document.getElementById('panelCompartir');
+const linkCompartir = document.getElementById('linkCompartir');
 const estadoPaso = document.getElementById('estadoPaso');
 
 const workspace = document.getElementById('workspace');
@@ -11,16 +14,49 @@ const selectorBox = document.getElementById('selectorBox');
 const canvas = document.getElementById('canvasRecorte');
 const ctx = canvas.getContext('2d');
 
-const canal = new BroadcastChannel('transmision_pantalla');
-let peerConnection = null;
+let peer = null;
+let miIdSala = null;
 let streamPantalla = null;
+let streamCanvas = null;
 let timerId = null;
-let transmitiendo = false;
-let ventanaPersonal = null;
+let conexionesActivas = [];
 
 let seleccion = null;
 let dibujando = false;
 let inicioX = 0, inicioY = 0;
+
+// Inicializar PeerJS para obtener un ID de sala único
+function iniciarPeer() {
+    peer = new Peer();
+
+    peer.on('open', (id) => {
+        miIdSala = id;
+        // Construir URL completa apuntando a personal.html con el ID de sala
+        const urlBase = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
+        linkCompartir.value = `${urlBase}personal.html?sala=${id}`;
+    });
+
+    // Cuando otro dispositivo entra al enlace y pide ver el video
+    peer.on('connection', (conn) => {
+        conn.on('open', () => {
+            if (streamCanvas) {
+                const llamada = peer.call(conn.peer, streamCanvas);
+                conexionesActivas.push(llamada);
+                estadoPaso.innerHTML = '🟢 <b>¡Dispositivo conectado!</b> Transmitiendo recorte en vivo.';
+            }
+        });
+    });
+}
+
+iniciarPeer();
+
+// Copiar enlace al portapapeles
+btnCopiar.addEventListener('click', () => {
+    linkCompartir.select();
+    navigator.clipboard.writeText(linkCompartir.value);
+    btnCopiar.textContent = '¡Copiado!';
+    setTimeout(() => btnCopiar.textContent = 'Copiar enlace', 2000);
+});
 
 // 1. Elegir pestaña o pantalla
 btnCapturar.addEventListener('click', async () => {
@@ -40,7 +76,7 @@ btnCapturar.addEventListener('click', async () => {
         btnMostrar.disabled = true;
         btnDetener.disabled = false;
 
-        estadoPaso.innerHTML = 'Paso 2: <b>Arrastra el mouse sobre el video</b> para encerrar lo que quieres mostrar. Luego haz clic en el botón verde <b>"2. Mostrar en personal.html"</b>.';
+        estadoPaso.innerHTML = 'Paso 2: <b>Arrastra el mouse sobre el video</b> para encerrar lo que quieres mostrar. Luego haz clic en <b>"2. Iniciar Transmisión"</b>.';
         estadoPaso.style.borderLeftColor = '#eab308';
 
         streamPantalla.getVideoTracks()[0].onended = detenerTodo;
@@ -49,7 +85,7 @@ btnCapturar.addEventListener('click', async () => {
     }
 });
 
-// 2. Seleccionar área con el mouse
+// 2. Dibujar recorte
 capaDibujo.addEventListener('mousedown', (e) => {
     if (!streamPantalla) return;
     const rect = capaDibujo.getBoundingClientRect();
@@ -83,7 +119,7 @@ capaDibujo.addEventListener('mousemove', (e) => {
 
     if (w > 15 && h > 15) {
         seleccion = { x, y, w, h };
-        btnMostrar.disabled = false; // Se activa el botón verde en cuanto dibujas un área
+        btnMostrar.disabled = false;
     }
 });
 
@@ -91,23 +127,17 @@ window.addEventListener('mouseup', () => {
     dibujando = false;
 });
 
-// 3. Al darle a "Mostrar", abre personal.html (si no está abierto) y transmite de una vez
+// 3. Iniciar transmisión y mostrar el enlace para compartir
 btnMostrar.addEventListener('click', () => {
     if (!seleccion || !streamPantalla) return;
 
-    transmitiendo = true;
-    estadoPaso.innerHTML = '🔴 <b>Transmitiendo en vivo</b> el recuadro seleccionado hacia <i>personal.html</i>.';
-    estadoPaso.style.borderLeftColor = '#22c55e';
-
     iniciarBucleVideo();
+    streamCanvas = canvas.captureStream(30);
 
-    // Abre personal.html automáticamente si no está abierto o lo enfoca
-    if (!ventanaPersonal || ventanaPersonal.closed) {
-        ventanaPersonal = window.open('personal.html', 'PersonalView');
-    } else {
-        ventanaPersonal.focus();
-        iniciarWebRTC();
-    }
+    panelCompartir.style.display = 'flex';
+    btnMostrar.disabled = true;
+    estadoPaso.innerHTML = '📡 <b>Listo para transmitir.</b> Copia el enlace azul de arriba y envíalo al otro dispositivo.';
+    estadoPaso.style.borderLeftColor = '#22c55e';
 });
 
 function iniciarBucleVideo() {
@@ -138,50 +168,21 @@ function iniciarBucleVideo() {
     timerId = setInterval(dibujarFrame, 33);
 }
 
-async function iniciarWebRTC() {
-    if (peerConnection) peerConnection.close();
-    peerConnection = new RTCPeerConnection();
-
-    const streamCanvas = canvas.captureStream(30);
-    streamCanvas.getTracks().forEach(track => {
-        peerConnection.addTrack(track, streamCanvas);
-    });
-
-    peerConnection.onicecandidate = (e) => {
-        if (e.candidate) {
-            canal.postMessage({ tipo: 'ice-emisor', candidate: e.candidate.toJSON() });
-        }
-    };
-
-    const oferta = await peerConnection.createOffer();
-    await peerConnection.setLocalDescription(oferta);
-    canal.postMessage({ tipo: 'oferta', sdp: oferta });
-}
-
-canal.onmessage = async (event) => {
-    const data = event.data;
-    if (data.tipo === 'receptor-listo' && transmitiendo) {
-        iniciarWebRTC();
-    } else if (data.tipo === 'respuesta' && peerConnection) {
-        await peerConnection.setRemoteDescription(new RTCSessionDescription(data.sdp));
-    } else if (data.tipo === 'ice-receptor' && peerConnection) {
-        await peerConnection.addIceCandidate(new RTCIceCandidate(data.candidate));
-    }
-};
-
 btnDetener.addEventListener('click', detenerTodo);
 
 function detenerTodo() {
-    transmitiendo = false;
     if (streamPantalla) streamPantalla.getTracks().forEach(t => t.stop());
     if (timerId) clearInterval(timerId);
-    if (peerConnection) peerConnection.close();
+    conexionesActivas.forEach(call => call.close());
+    conexionesActivas = [];
 
     streamPantalla = null;
+    streamCanvas = null;
     seleccion = null;
     videoFuente.srcObject = null;
     workspace.style.display = 'none';
     selectorBox.style.display = 'none';
+    panelCompartir.style.display = 'none';
 
     btnCapturar.disabled = false;
     btnMostrar.disabled = true;
@@ -189,6 +190,4 @@ function detenerTodo() {
 
     estadoPaso.innerHTML = 'Paso 1: Haz clic en <b>"1. Elegir Pestaña/Pantalla"</b> para cargar la vista previa aquí abajo.';
     estadoPaso.style.borderLeftColor = '#3b82f6';
-
-    canal.postMessage({ tipo: 'detenido' });
 }

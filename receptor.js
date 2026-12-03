@@ -1,47 +1,45 @@
 const videoRecibido = document.getElementById('videoRecibido');
 const estado = document.getElementById('estado');
-const canal = new BroadcastChannel('transmision_pantalla');
 
-let peerConnection = null;
+// Obtener el ID de sala desde la URL (?sala=xxxx)
+const params = new URLSearchParams(window.location.search);
+const idSalaEmisor = params.get('sala');
 
-canal.postMessage({ tipo: 'receptor-listo' });
+if (!idSalaEmisor) {
+    estado.textContent = '⚠️ Falta el código de sala en el enlace.';
+    estado.style.color = '#f87171';
+} else {
+    const peer = new Peer();
 
-canal.onmessage = async (event) => {
-    const data = event.data;
+    peer.on('open', () => {
+        estado.textContent = 'Conectando con la pantalla...';
+        // Avisar al emisor que ya entramos a la sala
+        const conn = peer.connect(idSalaEmisor);
+        conn.on('error', () => {
+            estado.textContent = 'No se pudo conectar. Verifica que la transmisión siga activa.';
+        });
+    });
 
-    if (data.tipo === 'oferta') {
-        if (peerConnection) peerConnection.close();
-        peerConnection = new RTCPeerConnection();
-
-        peerConnection.ontrack = async (e) => {
-            videoRecibido.srcObject = e.streams[0];
+    // Recibir la llamada de video con el recorte
+    peer.on('call', (call) => {
+        call.answer(); // Responder sin enviar cámara/micrófono propio
+        call.on('stream', async (remoteStream) => {
+            videoRecibido.srcObject = remoteStream;
             try {
                 await videoRecibido.play();
-            } catch (err) {
-                console.warn("Reproducción automática pendiente de interacción:", err);
+            } catch (e) {
+                // En móviles, si bloquea autoplay, agregar botón de play
+                estado.textContent = 'Toca la pantalla para ver el video';
+                document.body.addEventListener('click', () => videoRecibido.play(), { once: true });
             }
             estado.textContent = '🔴 En vivo';
             estado.style.color = '#4ade80';
-        };
+        });
 
-        peerConnection.onicecandidate = (e) => {
-            if (e.candidate) {
-                canal.postMessage({ tipo: 'ice-receptor', candidate: e.candidate.toJSON() });
-            }
-        };
-
-        await peerConnection.setRemoteDescription(new RTCSessionDescription(data.sdp));
-        const respuesta = await peerConnection.createAnswer();
-        await peerConnection.setLocalDescription(respuesta);
-
-        canal.postMessage({ tipo: 'respuesta', sdp: respuesta });
-
-    } else if (data.tipo === 'ice-emisor' && peerConnection) {
-        await peerConnection.addIceCandidate(new RTCIceCandidate(data.candidate));
-
-    } else if (data.tipo === 'detenido') {
-        videoRecibido.srcObject = null;
-        estado.textContent = 'Transmisión detenida';
-        estado.style.color = '#a1a1aa';
-    }
-};
+        call.on('close', () => {
+            videoRecibido.srcObject = null;
+            estado.textContent = 'La transmisión ha finalizado';
+            estado.style.color = '#a1a1aa';
+        });
+    });
+}
