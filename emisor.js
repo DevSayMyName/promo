@@ -12,7 +12,7 @@ const capaDibujo = document.getElementById('capaDibujo');
 const guiaTexto = document.getElementById('guiaTexto');
 const selectorBox = document.getElementById('selectorBox');
 const canvas = document.getElementById('canvasRecorte');
-const ctx = canvas.getContext('2d');
+const ctx = canvas.getContext('2d', { alpha: false });
 
 let peer = null;
 let miIdSala = null;
@@ -25,7 +25,6 @@ let seleccion = null;
 let dibujando = false;
 let inicioX = 0, inicioY = 0;
 
-// ID generado al instante para que el link nunca esté vacío
 const idGenerado = 'sala-' + Math.random().toString(36).substring(2, 9);
 
 function iniciarPeer() {
@@ -41,7 +40,11 @@ function iniciarPeer() {
             if (streamCanvas) {
                 const llamada = peer.call(conn.peer, streamCanvas);
                 conexionesActivas.push(llamada);
-                estadoPaso.innerHTML = '🟢 <b>¡Dispositivo conectado!</b> Transmitiendo recorte en vivo.';
+
+                // Forzar alto bitrate (6 Mbps) en WebRTC para evitar pixelado
+                subirCalidadWebRTC(llamada);
+
+                estadoPaso.innerHTML = '🟢 <b>¡Dispositivo conectado!</b> Transmitiendo recorte en alta definición.';
             }
         });
     });
@@ -49,6 +52,36 @@ function iniciarPeer() {
     peer.on('error', (err) => {
         console.error('Error PeerJS:', err);
     });
+}
+
+// Aumenta el límite de ancho de banda de WebRTC para que los textos se lean nítidos
+function subirCalidadWebRTC(llamada) {
+    const pc = llamada.peerConnection;
+    if (!pc) return;
+
+    const aplicarBitrate = () => {
+        pc.getSenders().forEach(async (sender) => {
+            if (sender.track && sender.track.kind === 'video') {
+                const params = sender.getParameters();
+                if (!params.encodings) params.encodings = [{}];
+                params.encodings[0].maxBitrate = 6_000_000; // 6 Mbps
+                params.encodings[0].scaleResolutionDownBy = 1.0; // No reducir resolución
+                params.degradationPreference = 'maintain-resolution'; // Priorizar nitidez sobre FPS
+                try {
+                    await sender.setParameters(params);
+                } catch (e) {
+                    console.warn('No se pudo ajustar bitrate:', e);
+                }
+            }
+        });
+    };
+
+    pc.addEventListener('iceconnectionstatechange', () => {
+        if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+            aplicarBitrate();
+        }
+    });
+    setTimeout(aplicarBitrate, 1000);
 }
 
 function actualizarUrlCompartir() {
@@ -71,7 +104,12 @@ btnCopiar.addEventListener('click', () => {
 btnCapturar.addEventListener('click', async () => {
     try {
         streamPantalla = await navigator.mediaDevices.getDisplayMedia({
-            video: { cursor: "always", frameRate: 30 },
+            video: {
+                cursor: "always",
+                width: { ideal: 1920, max: 3840 },
+                height: { ideal: 1080, max: 2160 },
+                frameRate: { ideal: 30, max: 60 }
+            },
             audio: false
         });
 
@@ -140,11 +178,18 @@ btnMostrar.addEventListener('click', () => {
 
     iniciarBucleVideo();
     streamCanvas = canvas.captureStream(30);
+
+    // Indicar al codificador de video que el contenido tiene texto/detalles finos
+    const videoTrack = streamCanvas.getVideoTracks()[0];
+    if (videoTrack && 'contentHint' in videoTrack) {
+        videoTrack.contentHint = 'detail';
+    }
+
     actualizarUrlCompartir();
 
     panelCompartir.style.display = 'flex';
     btnMostrar.disabled = true;
-    estadoPaso.innerHTML = '📡 <b>Listo para transmitir.</b> Copia el enlace azul de arriba y ábrelo en el otro dispositivo.';
+    estadoPaso.innerHTML = '📡 <b>Listo para transmitir en HD.</b> Copia el enlace azul de arriba y ábrelo en el otro dispositivo.';
     estadoPaso.style.borderLeftColor = '#22c55e';
 });
 
@@ -157,16 +202,18 @@ function iniciarBucleVideo() {
             const escalaX = videoFuente.videoWidth / videoFuente.clientWidth;
             const escalaY = videoFuente.videoHeight / videoFuente.clientHeight;
 
-            const sx = Math.floor(seleccion.x * escalaX);
-            const sy = Math.floor(seleccion.y * escalaY);
-            const sw = Math.floor(seleccion.w * escalaX);
-            const sh = Math.floor(seleccion.h * escalaY);
+            const sx = Math.round(seleccion.x * escalaX);
+            const sy = Math.round(seleccion.y * escalaY);
+            // Asegurar dimensiones pares para que los códecs H.264/VP8 no difuminen bordes
+            const sw = Math.floor((seleccion.w * escalaX) / 2) * 2;
+            const sh = Math.floor((seleccion.h * escalaY) / 2) * 2;
 
             if (sw > 0 && sh > 0) {
                 if (canvas.width !== sw || canvas.height !== sh) {
                     canvas.width = sw;
                     canvas.height = sh;
                 }
+                ctx.imageSmoothingEnabled = false;
                 ctx.drawImage(videoFuente, sx, sy, sw, sh, 0, 0, sw, sh);
             }
         }
