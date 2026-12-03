@@ -12,7 +12,7 @@ const capaDibujo = document.getElementById('capaDibujo');
 const guiaTexto = document.getElementById('guiaTexto');
 const selectorBox = document.getElementById('selectorBox');
 const canvas = document.getElementById('canvasRecorte');
-const ctx = canvas.getContext('2d', { alpha: false });
+const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
 
 let peer = null;
 let miIdSala = null;
@@ -40,11 +40,8 @@ function iniciarPeer() {
             if (streamCanvas) {
                 const llamada = peer.call(conn.peer, streamCanvas);
                 conexionesActivas.push(llamada);
-
-                // Forzar alto bitrate (6 Mbps) en WebRTC para evitar pixelado
                 subirCalidadWebRTC(llamada);
-
-                estadoPaso.innerHTML = '🟢 <b>¡Dispositivo conectado!</b> Transmitiendo recorte en alta definición.';
+                estadoPaso.innerHTML = '🟢 <b>¡Dispositivo conectado!</b> Transmitiendo texto en Ultra HD.';
             }
         });
     });
@@ -54,7 +51,7 @@ function iniciarPeer() {
     });
 }
 
-// Aumenta el límite de ancho de banda de WebRTC para que los textos se lean nítidos
+// Configura WebRTC para máxima nitidez de texto (12 Mbps + sin reducción de escala)
 function subirCalidadWebRTC(llamada) {
     const pc = llamada.peerConnection;
     if (!pc) return;
@@ -64,13 +61,13 @@ function subirCalidadWebRTC(llamada) {
             if (sender.track && sender.track.kind === 'video') {
                 const params = sender.getParameters();
                 if (!params.encodings) params.encodings = [{}];
-                params.encodings[0].maxBitrate = 6_000_000; // 6 Mbps
-                params.encodings[0].scaleResolutionDownBy = 1.0; // No reducir resolución
-                params.degradationPreference = 'maintain-resolution'; // Priorizar nitidez sobre FPS
+                params.encodings[0].maxBitrate = 12_000_000; // 12 Mbps para texto cristalino
+                params.encodings[0].scaleResolutionDownBy = 1.0;
+                params.degradationPreference = 'maintain-resolution';
                 try {
                     await sender.setParameters(params);
                 } catch (e) {
-                    console.warn('No se pudo ajustar bitrate:', e);
+                    console.warn('Ajuste de bitrate:', e);
                 }
             }
         });
@@ -81,7 +78,8 @@ function subirCalidadWebRTC(llamada) {
             aplicarBitrate();
         }
     });
-    setTimeout(aplicarBitrate, 1000);
+    setTimeout(aplicarBitrate, 800);
+    setTimeout(aplicarBitrate, 2500);
 }
 
 function actualizarUrlCompartir() {
@@ -103,11 +101,12 @@ btnCopiar.addEventListener('click', () => {
 
 btnCapturar.addEventListener('click', async () => {
     try {
+        // Pedimos resolución 4K ideal para que al recortar texto pequeño conserve máxima nitidez
         streamPantalla = await navigator.mediaDevices.getDisplayMedia({
             video: {
                 cursor: "always",
-                width: { ideal: 1920, max: 3840 },
-                height: { ideal: 1080, max: 2160 },
+                width: { ideal: 3840, max: 3840 },
+                height: { ideal: 2160, max: 2160 },
                 frameRate: { ideal: 30, max: 60 }
             },
             audio: false
@@ -123,8 +122,8 @@ btnCapturar.addEventListener('click', async () => {
         btnMostrar.disabled = true;
         btnDetener.disabled = false;
 
-        estadoPaso.innerHTML = 'Paso 2: <b>Arrastra el mouse sobre el video</b> para encerrar lo que quieres mostrar. Luego haz clic en <b>"2. Iniciar Transmisión"</b>.';
-        estadoPaso.style.borderLeftColor = '#eab308';
+        estadoPaso.innerHTML = 'Paso 2: <b>Arrastra el mouse sobre el texto/área</b> que quieres mostrar. Luego haz clic en <b>"2. Iniciar Transmisión"</b>.';
+        estadoPaso.style.borderLeftColor = '#f2a900';
 
         streamPantalla.getVideoTracks()[0].onended = detenerTodo;
     } catch (err) {
@@ -179,17 +178,16 @@ btnMostrar.addEventListener('click', () => {
     iniciarBucleVideo();
     streamCanvas = canvas.captureStream(30);
 
-    // Indicar al codificador de video que el contenido tiene texto/detalles finos
     const videoTrack = streamCanvas.getVideoTracks()[0];
     if (videoTrack && 'contentHint' in videoTrack) {
-        videoTrack.contentHint = 'detail';
+        videoTrack.contentHint = 'text'; // Optimización específica de navegador para lectura de texto
     }
 
     actualizarUrlCompartir();
 
     panelCompartir.style.display = 'flex';
     btnMostrar.disabled = true;
-    estadoPaso.innerHTML = '📡 <b>Listo para transmitir en HD.</b> Copia el enlace azul de arriba y ábrelo en el otro dispositivo.';
+    estadoPaso.innerHTML = '📡 <b>Transmitiendo texto en alta nitidez.</b> Copia el enlace y ábrelo en el otro dispositivo.';
     estadoPaso.style.borderLeftColor = '#22c55e';
 });
 
@@ -204,7 +202,6 @@ function iniciarBucleVideo() {
 
             const sx = Math.round(seleccion.x * escalaX);
             const sy = Math.round(seleccion.y * escalaY);
-            // Asegurar dimensiones pares para que los códecs H.264/VP8 no difuminen bordes
             const sw = Math.floor((seleccion.w * escalaX) / 2) * 2;
             const sh = Math.floor((seleccion.h * escalaY) / 2) * 2;
 
@@ -214,6 +211,8 @@ function iniciarBucleVideo() {
                     canvas.height = sh;
                 }
                 ctx.imageSmoothingEnabled = false;
+                // Leve aumento de contraste para que las letras resaltan más nítidas
+                ctx.filter = 'contrast(1.06)';
                 ctx.drawImage(videoFuente, sx, sy, sw, sh, 0, 0, sw, sh);
             }
         }
@@ -244,5 +243,5 @@ function detenerTodo() {
     btnDetener.disabled = true;
 
     estadoPaso.innerHTML = 'Paso 1: Haz clic en <b>"1. Elegir Pestaña/Pantalla"</b> para cargar la vista previa aquí abajo.';
-    estadoPaso.style.borderLeftColor = '#3b82f6';
+    estadoPaso.style.borderLeftColor = '#f2a900';
 }

@@ -1,5 +1,30 @@
 const videoRecibido = document.getElementById('videoRecibido');
 const estado = document.getElementById('estado');
+const videoFrame = document.getElementById('videoFrame');
+const receptorMain = document.getElementById('receptorMain');
+const btnZoomIn = document.getElementById('btnZoomIn');
+const btnZoomOut = document.getElementById('btnZoomOut');
+const btnFullscreen = document.getElementById('btnFullscreen');
+
+let nivelZoom = 1;
+
+btnZoomIn.addEventListener('click', () => {
+    nivelZoom = Math.min(2.5, nivelZoom + 0.2);
+    videoFrame.style.transform = `scale(${nivelZoom})`;
+});
+
+btnZoomOut.addEventListener('click', () => {
+    nivelZoom = Math.max(0.8, nivelZoom - 0.2);
+    videoFrame.style.transform = `scale(${nivelZoom})`;
+});
+
+btnFullscreen.addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+        receptorMain.requestFullscreen().catch(() => {});
+    } else {
+        document.exitFullscreen();
+    }
+});
 
 function obtenerIdSala() {
     const hashParams = new URLSearchParams(window.location.hash.replace('#', ''));
@@ -14,11 +39,9 @@ function obtenerIdSala() {
 const idSalaEmisor = obtenerIdSala();
 
 if (!idSalaEmisor) {
-    estado.innerHTML = `
-        ⚠️ Falta el código de sala. Abre el enlace completo generado en <b>index.html</b> 
-        (debe terminar en <code>#sala=sala-xxxxxxx</code>).
-    `;
-    estado.style.color = '#f87171';
+    estado.textContent = '⚠️ Falta código de sala';
+    estado.style.background = '#fee2e2';
+    estado.style.color = '#991b1b';
 } else {
     conectarASala(idSalaEmisor);
 }
@@ -27,12 +50,13 @@ function conectarASala(idSala) {
     const peer = new Peer();
 
     peer.on('open', () => {
-        estado.textContent = `Conectando con ${idSala}...`;
+        estado.textContent = 'Conectando...';
         const conn = peer.connect(idSala);
 
         conn.on('error', () => {
-            estado.textContent = 'No se pudo conectar. Verifica que la transmisión siga activa en el otro dispositivo.';
-            estado.style.color = '#f87171';
+            estado.textContent = 'Sin conexión con emisor';
+            estado.style.background = '#fee2e2';
+            estado.style.color = '#991b1b';
         });
     });
 
@@ -43,22 +67,25 @@ function conectarASala(idSala) {
             try {
                 await videoRecibido.play();
             } catch (e) {
-                estado.textContent = '👆 Toca la pantalla para activar el video';
+                estado.textContent = '👆 Toca para ver';
                 document.body.addEventListener('click', () => videoRecibido.play(), { once: true });
             }
-            estado.textContent = '🔴 En vivo';
-            estado.style.color = '#4ade80';
+            estado.textContent = '🟢 En vivo (HD)';
+            estado.style.background = '#dcfce7';
+            estado.style.color = '#166534';
         });
 
         call.on('close', () => {
             videoRecibido.srcObject = null;
-            estado.textContent = 'La transmisión ha finalizado';
-            estado.style.color = '#a1a1aa';
+            estado.textContent = 'Transmisión finalizada';
+            estado.style.background = '#f1f5f9';
+            estado.style.color = '#475569';
         });
     });
 
     peer.on('error', () => {
-        estado.textContent = 'Error de conexión: verifica que el enlace sea el más reciente.';
-        estado.style.color = '#f87171';
+        estado.textContent = 'Enlace expirado o inválido';
+        estado.style.background = '#fee2e2';
+        estado.style.color = '#991b1b';
     });
 }

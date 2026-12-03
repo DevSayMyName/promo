@@ -3,15 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vista en Tiempo Real</title>
+    <title>Transmisión en Vivo - UNAB</title>
     <link rel="stylesheet" href="style.css">
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body class="receptor-body">
-    <div class="receptor-container">
-        <div id="estado" class="badge">Conectando con el emisor...</div>
-        <video id="videoRecibido" autoplay muted playsinline></video>
-    </div>
+    <!-- Barra superior institucional -->
+    <nav class="unab-navbar">
+        <div class="unab-brand">
+            <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQJ1ybZuBwRLU_OEfaDRZlR8fwLLm2RweMls09UOBLu7Q&s=10" alt="Logo Universidad" class="unab-logo">
+            <div class="unab-titles">
+                <span class="unab-title">Transmisión en Vivo</span>
+                <span class="unab-subtitle">Vista Compartida</span>
+            </div>
+        </div>
+
+        <div class="unab-actions">
+            <div id="estado" class="badge-unab">Conectando...</div>
+            <button id="btnZoomOut" class="btn-tool" title="Alejar">➖</button>
+            <button id="btnZoomIn" class="btn-tool" title="Acercar texto">➕</button>
+            <button id="btnFullscreen" class="btn-tool" title="Pantalla completa">⛶ Expandir</button>
+        </div>
+    </nav>
+
+    <!-- Área principal de visualización -->
+    <main class="receptor-main" id="receptorMain">
+        <div class="video-frame" id="videoFrame">
+            <video id="videoRecibido" autoplay muted playsinline></video>
+        </div>
+    </main>
 
     <script src="receptor.js"></script>
 </body>

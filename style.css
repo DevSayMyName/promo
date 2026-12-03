@@ -2,17 +2,18 @@
     box-sizing: border-box;
     margin: 0;
     padding: 0;
-    font-family: system-ui, -apple-system, sans-serif;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
 
+/* Estilos de index.html (Panel de Control) */
 body {
-    background-color: #121212;
+    background-color: #0b132b;
     color: #ffffff;
     padding: 20px;
 }
 
 .container {
-    max-width: 1100px;
+    max-width: 1200px;
     margin: 0 auto;
 }
 
@@ -24,7 +25,7 @@ header {
     gap: 15px;
     margin-bottom: 15px;
     padding-bottom: 15px;
-    border-bottom: 1px solid #333;
+    border-bottom: 2px solid #f2a900;
 }
 
 .controls {
@@ -48,29 +49,30 @@ header {
     cursor: not-allowed;
 }
 
-.primary { background-color: #2563eb; color: white; }
-.success { background-color: #16a34a; color: white; box-shadow: 0 0 15px rgba(22, 163, 74, 0.4); }
-.success:disabled { box-shadow: none; }
+.primary { background-color: #003876; color: white; border: 1px solid #3b82f6; }
+.success { background-color: #f2a900; color: #001f3f; font-weight: 700; }
 .danger { background-color: #dc2626; color: white; }
+.secondary { background-color: #1e293b; color: white; border: 1px solid #475569; }
 
 .info {
-    background: #1e293b;
+    background: #132240;
     padding: 12px 16px;
     border-radius: 6px;
     margin-bottom: 15px;
     font-size: 14px;
     color: #e2e8f0;
-    border-left: 4px solid #3b82f6;
+    border-left: 4px solid #f2a900;
 }
 
 .workspace {
     position: relative;
     display: none;
     max-width: 100%;
-    border: 2px solid #334155;
+    border: 2px solid #f2a900;
     background: #000;
     user-select: none;
     overflow: hidden;
+    border-radius: 6px;
 }
 
 #videoFuente {
@@ -92,19 +94,19 @@ header {
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    background: rgba(0, 0, 0, 0.8);
+    background: rgba(0, 31, 63, 0.92);
     color: #fff;
-    padding: 12px 20px;
+    padding: 14px 22px;
     border-radius: 8px;
-    border: 1px solid #22c55e;
+    border: 2px solid #f2a900;
     font-size: 15px;
     pointer-events: none;
 }
 
 #selectorBox {
     position: absolute;
-    border: 2px solid #22c55e;
-    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.65);
+    border: 2px solid #f2a900;
+    box-shadow: 0 0 0 9999px rgba(0, 15, 35, 0.72);
     display: none;
     pointer-events: none;
 }
@@ -119,49 +121,12 @@ header {
     pointer-events: none;
 }
 
-/* Estilos para personal.html */
-.receptor-body {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 100vh;
-    background-color: #09090b;
-    overflow: hidden;
-    padding: 0;
-}
-
-.receptor-container {
-    width: 100vw;
-    height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.badge {
-    position: fixed;
-    top: 15px;
-    right: 15px;
-    background: rgba(24, 24, 27, 0.85);
-    padding: 6px 14px;
-    border-radius: 20px;
-    font-size: 13px;
-    color: #a1a1aa;
-    z-index: 10;
-}
-
-#videoRecibido {
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
-}
-
 .share-box {
     display: flex;
     align-items: center;
     gap: 10px;
-    background: #172554;
-    border: 1px solid #3b82f6;
+    background: #002855;
+    border: 1px solid #f2a900;
     padding: 12px 16px;
     border-radius: 6px;
     margin-bottom: 15px;
@@ -171,10 +136,137 @@ header {
 .share-box input {
     flex: 1;
     min-width: 240px;
-    background: #0f172a;
+    background: #081529;
     border: 1px solid #334155;
-    color: #38bdf8;
+    color: #fbbf24;
     padding: 8px 12px;
     border-radius: 4px;
     font-size: 13px;
+}
+
+/* =========================================================
+   ESTILOS INSTITUCIONALES PARA personal.html
+   ========================================================= */
+.receptor-body {
+    padding: 0;
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(135deg, #001a38 0%, #002d62 50%, #00152e 100%);
+    color: #ffffff;
+    overflow: hidden;
+}
+
+.unab-navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 24px;
+    background-color: #ffffff;
+    color: #002855;
+    border-bottom: 4px solid #f2a900;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.25);
+    z-index: 20;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.unab-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.unab-logo {
+    height: 44px;
+    width: auto;
+    object-fit: contain;
+    border-radius: 4px;
+}
+
+.unab-titles {
+    display: flex;
+    flex-direction: column;
+}
+
+.unab-title {
+    font-weight: 800;
+    font-size: 16px;
+    color: #002855;
+    letter-spacing: 0.3px;
+}
+
+.unab-subtitle {
+    font-size: 12px;
+    color: #64748b;
+    font-weight: 600;
+}
+
+.unab-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.badge-unab {
+    background: #f1f5f9;
+    color: #002855;
+    border: 1px solid #cbd5e1;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.btn-tool {
+    background: #002855;
+    color: #ffffff;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.btn-tool:hover {
+    background: #f2a900;
+    color: #002855;
+}
+
+/* Contenedor donde el video se expande grande y nítido */
+.receptor-main {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+    overflow: auto;
+    width: 100%;
+    height: calc(100vh - 68px);
+}
+
+.video-frame {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.2s ease;
+}
+
+#videoRecibido {
+    /* Hace que el recorte se vea lo más grande posible ocupando la pantalla */
+    width: 96%;
+    height: 94%;
+    object-fit: contain;
+    border-radius: 8px;
+    border: 3px solid #f2a900;
+    background-color: #ffffff;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.45);
+    /* Mejora la nitidez del texto renderizado */
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: crisp-edges;
 }
