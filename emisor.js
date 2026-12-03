@@ -25,18 +25,17 @@ let seleccion = null;
 let dibujando = false;
 let inicioX = 0, inicioY = 0;
 
-// Inicializar PeerJS para obtener un ID de sala único
+// ID generado al instante para que el link nunca esté vacío
+const idGenerado = 'sala-' + Math.random().toString(36).substring(2, 9);
+
 function iniciarPeer() {
-    peer = new Peer();
+    peer = new Peer(idGenerado);
 
     peer.on('open', (id) => {
         miIdSala = id;
-        // Construir URL completa apuntando a personal.html con el ID de sala
-        const urlBase = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
-        linkCompartir.value = `${urlBase}personal.html?sala=${id}`;
+        actualizarUrlCompartir();
     });
 
-    // Cuando otro dispositivo entra al enlace y pide ver el video
     peer.on('connection', (conn) => {
         conn.on('open', () => {
             if (streamCanvas) {
@@ -46,19 +45,29 @@ function iniciarPeer() {
             }
         });
     });
+
+    peer.on('error', (err) => {
+        console.error('Error PeerJS:', err);
+    });
+}
+
+function actualizarUrlCompartir() {
+    const url = new URL('personal.html', window.location.href);
+    url.hash = `sala=${miIdSala || idGenerado}`;
+    linkCompartir.value = url.href;
 }
 
 iniciarPeer();
+actualizarUrlCompartir();
 
-// Copiar enlace al portapapeles
 btnCopiar.addEventListener('click', () => {
+    actualizarUrlCompartir();
     linkCompartir.select();
     navigator.clipboard.writeText(linkCompartir.value);
     btnCopiar.textContent = '¡Copiado!';
     setTimeout(() => btnCopiar.textContent = 'Copiar enlace', 2000);
 });
 
-// 1. Elegir pestaña o pantalla
 btnCapturar.addEventListener('click', async () => {
     try {
         streamPantalla = await navigator.mediaDevices.getDisplayMedia({
@@ -85,7 +94,6 @@ btnCapturar.addEventListener('click', async () => {
     }
 });
 
-// 2. Dibujar recorte
 capaDibujo.addEventListener('mousedown', (e) => {
     if (!streamPantalla) return;
     const rect = capaDibujo.getBoundingClientRect();
@@ -127,16 +135,16 @@ window.addEventListener('mouseup', () => {
     dibujando = false;
 });
 
-// 3. Iniciar transmisión y mostrar el enlace para compartir
 btnMostrar.addEventListener('click', () => {
     if (!seleccion || !streamPantalla) return;
 
     iniciarBucleVideo();
     streamCanvas = canvas.captureStream(30);
+    actualizarUrlCompartir();
 
     panelCompartir.style.display = 'flex';
     btnMostrar.disabled = true;
-    estadoPaso.innerHTML = '📡 <b>Listo para transmitir.</b> Copia el enlace azul de arriba y envíalo al otro dispositivo.';
+    estadoPaso.innerHTML = '📡 <b>Listo para transmitir.</b> Copia el enlace azul de arriba y ábrelo en el otro dispositivo.';
     estadoPaso.style.borderLeftColor = '#22c55e';
 });
 
